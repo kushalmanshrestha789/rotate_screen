@@ -7,6 +7,7 @@ Run modes:
   - --cycle:    rotates once and exits.
   - --status:   lists every display with its index and current orientation.
   - --rotate N: rotates display N once and exits (index from --status).
+  - --version:  prints the app version and exits.
 
 Settings are read from %APPDATA%\\RotateScreen\\settings.json. Run settings.bat
 to change the hotkey, cycle mode, beep, logging, tray icon or start at login.
@@ -26,7 +27,9 @@ from pathlib import Path
 import win32api
 import win32con
 import win32gui
-from rotatescreen import get_displays, get_primary_display
+from display import DisplayError, RotationError, get_displays, get_primary_display, rotate_to
+
+__version__ = "1.0.0"
 
 HOTKEY_ID = 1
 MOD_ALT = 0x0001
@@ -36,6 +39,7 @@ MOD_WIN = 0x0008
 MOD_NOREPEAT = 0x4000
 WM_HOTKEY = 0x0312
 WM_COMMAND = 0x0111
+WM_DISPLAYCHANGE = 0x007E
 WM_TRAYICON = 0x8000 + 20
 MB_ICONERROR = 0x00000010
 MB_TOPMOST = 0x00040000
@@ -280,28 +284,32 @@ def open_settings() -> None:
         show_error(f"Could not open settings.bat:\n{exc}")
 
 
-def rotate_display(display, settings: dict) -> int:
+def rotate_display(display, settings: dict, show_errors: bool = True):
     new_deg = next_orientation(display.current_orientation, settings)
-    display.rotate_to(new_deg)
+    try:
+        rotate_to(display, new_deg)
+    except RotationError as exc:
+        log_event(f"rotation failed on {display.device}: {exc}")
+        if show_errors:
+            show_error(f"Could not rotate {display.device}:\n{exc}")
+        else:
+            print(f"Rotation failed: {exc}", file=sys.stderr)
+        return None
     return new_deg
 
 
-def rotate_once(settings: dict) -> int:
-    return rotate_display(get_primary_display(), settings)
+def rotate_once(settings: dict, show_errors: bool = True):
+    return rotate_display(get_primary_display(), settings, show_errors=show_errors)
 
 
 def show_status() -> None:
     displays = get_displays()
     for index, display in enumerate(displays):
-        try:
-            name = display.device_description[0]
-        except Exception:
-            name = "unknown"
         print(
             f"[{index}] {display.device}  primary={bool(display.is_primary)}  "
             f"orientation={display.current_orientation}deg"
         )
-        print(f"    {name}")
+        print(f"    {display.description}")
     if not displays:
         print("No displays found.")
 
@@ -382,10 +390,7 @@ class TrayApp:
             displays = []
         if displays:
             for index, display in enumerate(displays):
-                try:
-                    name = display.device_description[0]
-                except Exception:
-                    name = "display"
+                name = display.description or "display"
                 prefix = "Primary" if display.is_primary else f"Display {index + 1}"
                 text = f"{prefix}: {name} ({display.current_orientation} deg)"
                 win32gui.AppendMenu(
@@ -623,18 +628,31 @@ def run_hotkey_loop(silent: bool = False) -> None:
             beep(880, 80)
         try:
             new_deg = rotate_display(display, settings)
-            log_event(f"{source}: {display.device} -> {new_deg}deg")
-            print(f"{source} -> {new_deg}deg")
         except Exception as exc:
             log_event(f"{source} failed: {exc}")
-            print(f"{source} failed: {exc}", file=sys.stderr)
+            show_error(f"Could not rotate the display:\n{exc}")
+            return
+        if new_deg is None:
+            print(f"{source} failed", file=sys.stderr)
+            return
+        log_event(f"{source}: {display.device} -> {new_deg}deg")
+        print(f"{source} -> {new_deg}deg")
+
+    def rotate_primary(source: str) -> None:
+        try:
+            display = get_primary_display()
+        except DisplayError as exc:
+            log_event(f"{source} failed: {exc}")
+            show_error(str(exc))
+            return
+        do_rotate(display, source)
 
     tray = None
     if settings["tray"]:
         try:
             tray = TrayApp(
                 settings,
-                on_rotate_primary=lambda: do_rotate(get_primary_display(), label),
+                on_rotate_primary=lambda: rotate_primary(label),
                 on_rotate_display=lambda display: do_rotate(display, label),
             )
         except Exception as exc:
@@ -651,7 +669,15 @@ def run_hotkey_loop(silent: bool = False) -> None:
         msg = wintypes.MSG()
         while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
             if msg.message == WM_HOTKEY and msg.wParam == HOTKEY_ID:
-                do_rotate(get_primary_display(), label)
+                rotate_primary(label)
+            elif msg.message == WM_DISPLAYCHANGE:
+                log_event("display configuration changed")
+                try:
+                    primary = get_primary_display()
+                except DisplayError as exc:
+                    log_event(f"primary display unavailable: {exc}")
+                else:
+                    log_event(f"primary display is now {primary.device}")
             user32.TranslateMessage(ctypes.byref(msg))
             user32.DispatchMessageW(ctypes.byref(msg))
     finally:
@@ -665,6 +691,9 @@ def run_hotkey_loop(silent: bool = False) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Cycle display orientation with a global hotkey.")
+    parser.add_argument(
+        "--version", action="version", version=f"Rotate Screen {__version__}"
+    )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--cycle", action="store_true", help="Rotate the primary display once and exit.")
     group.add_argument("--status", action="store_true", help="List displays and orientations, then exit.")
@@ -689,7 +718,14 @@ def main() -> None:
     _ACTIVE_SETTINGS.update(settings)
 
     if args.cycle:
-        print(rotate_once(settings))
+        try:
+            result = rotate_once(settings, show_errors=False)
+        except DisplayError as exc:
+            print(f"Rotation failed: {exc}", file=sys.stderr)
+            sys.exit(3)
+        if result is None:
+            sys.exit(3)
+        print(result)
         return
 
     if args.rotate is not None:
@@ -697,7 +733,10 @@ def main() -> None:
         if not 0 <= args.rotate < len(displays):
             print(f"Display index out of range (0-{max(len(displays) - 1, 0)}).", file=sys.stderr)
             sys.exit(2)
-        print(rotate_display(displays[args.rotate], settings))
+        result = rotate_display(displays[args.rotate], settings, show_errors=False)
+        if result is None:
+            sys.exit(3)
+        print(result)
         return
 
     run_hotkey_loop(silent=args.silent)

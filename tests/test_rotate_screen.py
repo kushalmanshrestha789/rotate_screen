@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import sys
 import tempfile
 import unittest
 from importlib.machinery import SourceFileLoader
@@ -7,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "rotate_screen.pyw"
+sys.path.insert(0, str(SRC.parent))
 
 loader = SourceFileLoader("rotate_screen", str(SRC))
 spec = importlib.util.spec_from_loader("rotate_screen", loader)
