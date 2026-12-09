@@ -7,9 +7,11 @@
 
 #define MyAppName "Rotate Screen"
 #define MyAppShortName "RotateScreen"
-#define MyAppVersion "1.0.0"
-#define MyAppPublisher "Local Build"
-#define MyAppURL "https://github.com/local/rotate-screen"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
+#define MyAppPublisher "Kushal Man Shrestha"
+#define MyAppURL "https://github.com/kushalmanshrestha789/rotate_screen"
 #define MyAppExeName "rotate_screen.exe"
 
 [Setup]
