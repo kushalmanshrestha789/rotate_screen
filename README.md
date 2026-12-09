@@ -147,3 +147,25 @@ loading and the icon asset.
   `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\make_icon.ps1`
 - Rotation is done through the Windows display APIs via the `rotatescreen`
   package; some drivers report orientation changes slightly late.
+
+## TODO / Roadmap
+
+See [plan.md](plan.md) for the detailed plan.
+
+### v1.0.0 release
+
+- [ ] Replace the `rotatescreen` dependency with a first-party display engine
+      (error-checked `ChangeDisplaySettingsEx`, retry fallback, unit tests).
+- [ ] Add MIT `LICENSE`, real publisher/URL metadata in the installer, and a
+      single version source (`__version__`, `--version`, EXE version info).
+- [ ] Add GitHub Actions CI that runs the unit tests on every push and PR.
+- [ ] Add a tag-triggered release workflow that builds the EXE and installer
+      and publishes a GitHub Release with `SHA256SUMS.txt`.
+- [ ] Cut and verify the `v1.0.0` release (install/uninstall from the release
+      asset, smoke test, README screenshots and SmartScreen note).
+
+### After release
+
+- [ ] Submit to winget with `wingetcreate` and add automated manifest updates.
+- [ ] Evaluate code signing (SignPath / Azure Trusted Signing).
+- [ ] Future features: per-display hotkeys, rotation profiles, auto-update.
