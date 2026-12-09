@@ -8,8 +8,8 @@ By default **Alt+E** cycles the primary display through 0° → 90° → 180° �
 Get the latest release from
 [GitHub Releases](https://github.com/kushalmanshrestha789/rotate_screen/releases/latest):
 
-- **RotateScreen-Setup-1.0.0.exe** — per-user installer; no admin rights or UAC prompt.
-- **rotate_screen.exe** — portable single-file build.
+- **`RotateScreen-Setup-*.exe`** — per-user installer; no admin rights or UAC prompt.
+- **`rotate_screen.exe`** — portable single-file build.
 - **SHA256SUMS.txt** — SHA-256 checksums for both binaries.
 
 On first launch Windows SmartScreen may warn because the build is unsigned.

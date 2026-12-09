@@ -262,6 +262,7 @@ def find_settings_bat():
     candidates = [
         app_dir() / "settings.bat",
         app_dir() / ".." / "settings.bat",
+        Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "RotateScreen" / "settings.bat",
         Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "RotateScreen" / "settings.bat",
     ]
     for candidate in candidates:

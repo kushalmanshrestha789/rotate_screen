@@ -1,6 +1,7 @@
 @echo off
 setlocal
 set "APP=%~dp0dist\rotate_screen.exe"
+if not exist "%APP%" if exist "%LOCALAPPDATA%\Programs\RotateScreen\rotate_screen.exe" set "APP=%LOCALAPPDATA%\Programs\RotateScreen\rotate_screen.exe"
 if not exist "%APP%" if exist "%ProgramFiles%\RotateScreen\rotate_screen.exe" set "APP=%ProgramFiles%\RotateScreen\rotate_screen.exe"
 if not exist "%APP%" (
     echo rotate_screen.exe not found. Run build.bat first.
