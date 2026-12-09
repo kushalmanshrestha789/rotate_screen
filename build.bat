@@ -6,15 +6,15 @@ pushd "%~dp0"
 
 set "PY="
 if exist ".venv\Scripts\python.exe" (
-    ".venv\Scripts\python.exe" -c "import win32api, rotatescreen, PyInstaller" >nul 2>&1
+    ".venv\Scripts\python.exe" -c "import win32api, PyInstaller" >nul 2>&1
     if not errorlevel 1 set "PY=.venv\Scripts\python.exe"
 )
 if not defined PY (
-    python -c "import win32api, rotatescreen, PyInstaller" >nul 2>&1
+    python -c "import win32api, PyInstaller" >nul 2>&1
     if not errorlevel 1 set "PY=python"
 )
 if not defined PY (
-    py -3.13 -c "import win32api, rotatescreen, PyInstaller" >nul 2>&1
+    py -3.13 -c "import win32api, PyInstaller" >nul 2>&1
     if not errorlevel 1 set "PY=py -3.13"
 )
 
@@ -22,7 +22,7 @@ if not defined PY (
     echo Dependencies missing. Installing into .venv...
     if not exist ".venv" python -m venv .venv
     ".venv\Scripts\python.exe" -m pip install --upgrade pip
-    ".venv\Scripts\python.exe" -m pip install -r requirements.txt pyinstaller
+    ".venv\Scripts\python.exe" -m pip install -r requirements-dev.txt
     if errorlevel 1 (
         echo Could not install dependencies. Check your internet connection / pip index.
         exit /b 1
@@ -35,15 +35,12 @@ if not exist "assets\rotate-screen.ico" (
     exit /b 1
 )
 
-echo Building rotate_screen.exe with: %PY%
-%PY% -m PyInstaller --noconfirm --onefile --noconsole --name rotate_screen --distpath dist --workpath build --specpath build --icon "%CD%\assets\rotate-screen.ico" --add-data "%CD%\assets\rotate-screen.ico;assets" src\rotate_screen.pyw
-
+echo Building with: %PY%
+%PY% tools\build.py
 if errorlevel 1 (
     echo Build FAILED.
     exit /b 1
 )
 
-echo.
-echo Done. EXE: %CD%\dist\rotate_screen.exe
 popd
 endlocal

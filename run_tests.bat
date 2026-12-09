@@ -5,19 +5,19 @@ pushd "%~dp0"
 
 set "PY="
 if exist ".venv\Scripts\python.exe" (
-    ".venv\Scripts\python.exe" -c "import win32api, rotatescreen" >nul 2>&1
+    ".venv\Scripts\python.exe" -c "import win32api" >nul 2>&1
     if not errorlevel 1 set "PY=.venv\Scripts\python.exe"
 )
 if not defined PY (
-    python -c "import win32api, rotatescreen" >nul 2>&1
+    python -c "import win32api" >nul 2>&1
     if not errorlevel 1 set "PY=python"
 )
 if not defined PY (
-    py -3.13 -c "import win32api, rotatescreen" >nul 2>&1
+    py -3.13 -c "import win32api" >nul 2>&1
     if not errorlevel 1 set "PY=py -3.13"
 )
 if not defined PY (
-    echo Python with pywin32 and rotatescreen was not found.
+    echo Python with pywin32 was not found.
     echo Run build.bat once to install dependencies into .venv.
     exit /b 1
 )

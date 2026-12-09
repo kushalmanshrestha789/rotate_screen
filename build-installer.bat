@@ -20,10 +20,22 @@ if not exist dist\rotate_screen.exe (
     exit /b 1
 )
 
-"%ISCC%" installer\installer.iss
+set "VERSION="
+if exist ".venv\Scripts\python.exe" (
+    for /f "delims=" %%v in ('".venv\Scripts\python.exe" tools\build.py --version') do set "VERSION=%%v"
+)
+if not defined VERSION (
+    for /f "delims=" %%v in ('python tools\build.py --version') do set "VERSION=%%v"
+)
+if not defined VERSION (
+    echo Could not read the app version from src\rotate_screen.pyw.
+    exit /b 1
+)
+
+"%ISCC%" /DMyAppVersion=%VERSION% installer\installer.iss
 if errorlevel 1 exit /b 1
 
 echo.
-echo Installer: %CD%\installer\output\RotateScreen-Setup-1.0.0.exe
+echo Installer: %CD%\installer\output\RotateScreen-Setup-%VERSION%.exe
 popd
 endlocal
